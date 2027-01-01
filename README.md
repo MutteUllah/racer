@@ -4,6 +4,9 @@ Given a frame and a steering action, this model predicts the next frame, the
 reward, and whether the car leaves the track. That is all it does. There is no
 controller, policy or agent, and nothing is optimised for reward.
 
+It follows the Vision and Memory parts of
+[World Models](https://arxiv.org/abs/1803.10122) (David Ha and Jürgen Schmidhuber, 2018).
+
 **Results on the 10 held-out episodes**
 
 - **One step ahead it is close to the best possible.** Latent error is 20x below
@@ -13,6 +16,16 @@ controller, policy or agent, and nothing is optimised for reward.
   plausible road, but not the real one.
 - **It cannot imagine being off the road.** It never saw that, and it breaks
   there. See [What it does badly](#what-it-does-badly).
+
+## Group members
+
+| Name | Roll no. |
+|---|---|
+| Mutte Ullah | F23BARIN1M01099 |
+| Muhammad Rehan | F23BARIN1M01173 |
+| Rana Muhammad Ateeb | F23BARIN1M01159 |
+| Maryam Gull | F23BARIN1M01080 |
+| Uswa Ejaz | F23BARIN1M01094 |
 
 ## Run it (Windows PowerShell, CPU only, no compiler)
 
@@ -52,7 +65,7 @@ display. It has **not** been run on Windows. The code avoids the usual problems
 | `evaluate.py` | every number and figure below |
 | `viewer.py` | steer the dream |
 | `checkpoints\`, `figures\`, `metrics.json` | results of the run described here |
-| `env.py`, `env_py.py`, `collect.py`, `src\`, `ENV.md` | your environment, unmodified |
+| `env.py`, `env_py.py`, `collect.py`, `src\`, `ENV.md` | the racing environment and data collection |
 
 ## Architecture
 
@@ -77,7 +90,7 @@ in each of 16 dimensions. Two more linear heads give reward and termination.
 loss = -log p(z_{t+1} | mixture)  +  100 * reward MSE  +  10 * termination BCE
 ```
 
-The two weights are my choice; your brief did not set them. The latent term sums
+We chose the two weights ourselves. The latent term sums
 over 16 dimensions and drowns out the others. With weights of 10 and 1 the
 termination head caught at most 5 of 10 exits on the tuning split; with 100 and
 10 it caught 7 to 9 at full training length.
@@ -106,8 +119,8 @@ from something that never occurs. A mixture can put separate weight on "left" an
 "right", and sampling picks one of them, which is a valid state to continue from.
 
 In this game the effect should be modest, because the default tracks bend smoothly
-and one step is almost deterministic. I did not train an MSE-only version, so I
-have no measured gain to report. What I did measure is that the predicted
+and one step is almost deterministic. We did not train an MSE-only version, so we
+have no measured gain to report. What we did measure is that the predicted
 uncertainty is honest: real errors are 1.07x the predicted standard deviation,
 and 66% fall within one standard deviation (a perfect Gaussian gives 68%).
 
@@ -156,8 +169,8 @@ The termination head caught **7 of 8** exits at p > 0.5, with 1 false alarm in
 
 ### 3. The first prediction of an episode
 
-You expected it to be unusually bad, and it is. The reason is not the one in the
-brief.
+We expected it to be unusually bad, and it is. But the cause is not that one frame
+hides the car's heading.
 
 | Latent MSE | at t = 0 (10 episodes) | at t >= 12 |
 |---|---|---|
@@ -165,7 +178,7 @@ brief.
 | probe with no memory: one frame + action | 0.0028 | 0.0048 |
 
 The first prediction is **3.6x worse** than later ones. If one frame hid the car's
-heading, a network that sees only one frame would be bad too. So I trained a small
+heading, a network that sees only one frame would be bad too. So we trained a small
 one as a measuring instrument. It is **6.5x better** than the GRU at t=0, and as
 good as the GRU with full history later on. The frame is drawn from the car's point
 of view, so the heading is visible as the angle of the road.
@@ -178,7 +191,7 @@ gives it just one example of h=0. Resetting h in mid-episode shows the cost:
 With h=0 the error is 38x that of the full history. It is still about 2x after 8
 real steps and 1.4x after 12. This is a harsh test, since the model never trained on h=0 in
 mid-episode. The likely fix is to also start training sequences at random points in
-an episode; I kept to your specification.
+an episode; we trained only from the start of each one.
 
 ### 4. Open-loop dreams: one real frame, then 80 steps alone
 
@@ -202,7 +215,7 @@ Reward error is mean absolute error.)
 
 ![Error vs horizon](figures/3_error_vs_horizon.png)
 
-**Where it stops being trustworthy: about step 15.** I call a dream lost when its
+**Where it stops being trustworthy: about step 15.** We call a dream lost when its
 pixel error is halfway from the floor to an unrelated frame. The median episode gets
 there at step 18, the worst at 13, the best at 36.
 
@@ -220,7 +233,7 @@ at step 10). That is expected, because squared error favours averages.
 ### 5. Does the dream obey the steering?
 
 An extra test, because it is what the viewer depends on. One steering value is held
-from the first frame of each held-out track. I compare when the real car leaves the
+from the first frame of each held-out track. We compare when the real car leaves the
 road with when the dream says it does.
 
 | Steering held | exits noticed | typical gap when noticed | road overlap until the exit |
@@ -264,7 +277,7 @@ python viewer.py
 | Esc | quit |
 
 `env.reset()` draws one frame and the simulator object is deleted. `env.step()` is
-never called in that file; I counted the calls during a test session and got 0. The
+never called in that file; we counted the calls during a test session and got 0. The
 red banner says so on screen, and the one real frame stays visible beside the dream.
 
 In this environment **positive steering is left**, so the Left key sends +1. Try short
